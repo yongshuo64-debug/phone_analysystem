@@ -527,7 +527,7 @@
       <section class="section-card">
         <div class="section-header">
           <div>
-            <h2>4. 班級個人（格位）手機繳交率統計</h2>
+            <h2>4. 班級個人（格位）手機繳交率統計（由大到小排序）</h2>
             <p>橫軸為格位編號（固定顯示 1 ~ 46 格），縱軸為該格位全週次繳交率：1數 / (1數 + 0數)。</p>
           </div>
           <div class="controls-group">
@@ -860,7 +860,7 @@
           const rate = denom > 0 ? (s.oneCount / denom) * 100 : 0;
           return { ...s, denom, rate };
         })
-        .sort((a, b) => a.slot - b.slot);
+        .sort((a, b) => (b.rate - a.rate) || (a.slot - b.slot));
 
       const overallRate = (totalOneAll + totalZeroAll) > 0
         ? (totalOneAll / (totalOneAll + totalZeroAll)) * 100
@@ -1236,7 +1236,7 @@
             legend: { display: false },
             title: {
               display: true,
-              text: "班級各格位（座號）手機繳交率統計",
+              text: "班級各格位（座號）手機繳交率排行（由高至低）",
               font: { size: 15, weight: "bold" },
               color: "#0f172a",
               padding: { bottom: 16 }
