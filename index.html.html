@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>班級手機櫃紀錄統計分析工具</title>
+  <!-- Chart.js & datalabels plugin & html2canvas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .header-title h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .header-title p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 500;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-badge.error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .status-badge.success {
+      background: #f0fdf4;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-download {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-download:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card {
+      background: var(--card-bg);
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .summary-card .label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .summary-card .value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 4px;
+    }
+
+    .summary-card .sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .section-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header h2 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .section-header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .toggle-pill button {
+      background: transparent;
+      color: #475569;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+    }
+
+    .toggle-pill button.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .dual-tables-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1050px) {
+      .dual-tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .capture-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .capture-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .capture-box-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table.timetable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: center;
+      table-layout: fixed;
+      min-width: 520px;
+    }
+
+    table.timetable th,
+    table.timetable td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 6px;
+      vertical-align: middle;
+    }
+
+    table.timetable th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    table.timetable th.period-col {
+      width: 92px;
+      background: #f1f5f9;
+    }
+
+    .cell-subject {
+      font-size: 0.74rem;
+      opacity: 0.85;
+      display: block;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cell-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .cell-subval {
+      font-size: 0.72rem;
+      opacity: 0.8;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-gradient-rate {
+      width: 140px;
+      height: 12px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #fee2e2 0%, #fef9c3 50%, #16a34a 100%);
+      border: 1px solid #cbd5e1;
+    }
+
+    .legend-gradient-delta {
+      width: 140px;
+      height: 12px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #dc2626 0%, #f8fafc 50%, #16a34a 100%);
+      border: 1px solid #cbd5e1;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .chart-container.tall {
+      height: 470px;
+    }
+
+    .loading-overlay {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 14px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-title">
+        <h1>📱 班級手機櫃紀錄統計分析工具</h1>
+        <p>全週次自動彙總分析 ｜ 繳交狀態：1有交 / (1有交 + 0未交)，狀態 2請假、3有登記、4未上課不列入分母</p>
+      </div>
+      <div class="header-actions">
+        <span id="apiStatus" class="status-badge">正在連線讀取資料...</span>
+        <button id="btnReload" class="btn-primary" onclick="loadData()">🔄 重新整理資料</button>
+      </div>
+    </header>
+
+    <div id="loadingBox" class="section-card loading-overlay">
+      <div class="spinner"></div>
+      <p id="loadingText">正在從 Google Apps Script 擷取手機櫃紀錄資料，請稍候...</p>
+    </div>
+
+    <main id="dashboardContent" class="hidden">
+      <!-- 摘要指標 -->
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="label">統計涵蓋週次</div>
+          <div class="value" id="statWeeks">-</div>
+          <div class="sub" id="statRecords">總紀錄筆數：-</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">全學期平均繳交比例</div>
+          <div class="value" id="statOverallRate">-</div>
+          <div class="sub" id="statOverallCounts">有效紀錄：-</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">平均每節繳交支數</div>
+          <div class="value" id="statAvgCount">-</div>
+          <div class="sub">僅計入有上課節次</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">有效統計格位數</div>
+          <div class="value" id="statActiveSlots">-</div>
+          <div class="sub">已自動隱藏僅有 0 紀錄的空櫃</div>
+        </div>
+      </div>
+
+      <!-- 功能 1：全週次課表統計（熱力圖 + 數字圖） -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2>1. 全週次課表繳交統計（熱力圖 & 數字圖）</h2>
+            <p>彙總所有週次同一星期與節次之表現；「繳交數」為平均每節支數，「繳交比例」為 1數 / (1數 + 0數)。</p>
+          </div>
+          <div class="controls-group">
+            <div class="toggle-pill" id="modeToggle1">
+              <button class="active" data-mode="rate" onclick="setMode1('rate')">繳交比例 (%)</button>
+              <button data-mode="count" onclick="setMode1('count')">繳交數 (平均支數)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dual-tables-grid">
+          <!-- 熱力圖 -->
+          <div class="capture-box" id="box-heatmap-1">
+            <div class="capture-box-header">
+              <h3 id="title-heatmap-1">課表熱力圖（繳交比例）</h3>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-1', '1A_課表熱力圖.png')">📥 下載 PNG</button>
+            </div>
+            <div class="table-wrapper" id="table-heatmap-1"></div>
+            <div class="legend-bar">
+              <span>低</span>
+              <div class="legend-gradient-rate"></div>
+              <span>高</span>
+            </div>
+          </div>
+
+          <!-- 數字圖 -->
+          <div class="capture-box" id="box-number-1">
+            <div class="capture-box-header">
+              <h3 id="title-number-1">課表數字圖（繳交比例）</h3>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-1', '1B_課表數字圖.png')">📥 下載 PNG</button>
+            </div>
+            <div class="table-wrapper" id="table-number-1"></div>
+            <div class="legend-bar">
+              <span>* 括號內為科目名稱，無有效紀錄顯示 N/A</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 功能 2：相較上節課變化量（熱力圖 + 數字圖） -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2>2. 相較於上節課之變化量統計（熱力圖 & 數字圖）</h2>
+            <p>計算該節次相較於「前一個有上課的節次」之增減幅度；早自修（代碼 1）的上一節課視為全部未交（0 支 / 0%）。若該節次任一格位為狀態 4 則視為未上課並跳過比較。</p>
+          </div>
+          <div class="controls-group">
+            <div class="toggle-pill" id="modeToggle2">
+              <button class="active" data-mode="rate" onclick="setMode2('rate')">繳交比例變化 (百分點)</button>
+              <button data-mode="count" onclick="setMode2('count')">繳交數變化 (平均支數)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dual-tables-grid">
+          <!-- 變化量熱力圖 -->
+          <div class="capture-box" id="box-heatmap-2">
+            <div class="capture-box-header">
+              <h3 id="title-heatmap-2">課表變化量熱力圖（繳交比例變化）</h3>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-2', '2A_變化量課表熱力圖.png')">📥 下載 PNG</button>
+            </div>
+            <div class="table-wrapper" id="table-heatmap-2"></div>
+            <div class="legend-bar">
+              <span>減少 (-)</span>
+              <div class="legend-gradient-delta"></div>
+              <span>增加 (+)</span>
+            </div>
+          </div>
+
+          <!-- 變化量數字圖 -->
+          <div class="capture-box" id="box-number-2">
+            <div class="capture-box-header">
+              <h3 id="title-number-2">課表變化量數字圖（繳交比例變化）</h3>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-2', '2B_變化量課表數字圖.png')">📥 下載 PNG</button>
+            </div>
+            <div class="table-wrapper" id="table-number-2"></div>
+            <div class="legend-bar">
+              <span>* 正值代表較前一個有上課節次增加，負值代表減少</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 功能 3：各科目繳交比例柱狀圖 -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2>3. 各科目繳交比例排行（由大到小排序）</h2>
+            <p>合併計算相同科目之所有紀錄（閱讀(生)併入選修生物、體(泳)育併入體育、物理增補併入選修物理），公式：1數 / (1數 + 0數)。</p>
+          </div>
+          <div class="controls-group">
+            <button class="btn-download" onclick="downloadChartAsPng('subjectChart', '3_各科目繳交比例排行.png')">📥 下載 PNG</button>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="subjectChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 功能 4：各座號（格位）繳交率柱狀圖 -->
+      <section class="section-card">
+        <div class="section-header">
+          <div>
+            <h2>4. 班級個人（格位）手機繳交率統計</h2>
+            <p>橫軸為格位編號（已自動過濾僅有 0 紀錄之空櫃），縱軸為該格位全週次繳交率：1數 / (1數 + 0數)。</p>
+          </div>
+          <div class="controls-group">
+            <button class="btn-download" onclick="downloadChartAsPng('slotChart', '4_班級個人格位繳交率.png')">📥 下載 PNG</button>
+          </div>
+        </div>
+        <div class="chart-container tall">
+          <canvas id="slotChart"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. API 設定與課表對照定義
+    // ==========================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbz77lvljyYjd4xwrjouMeHL-sueNBWUcIGxfDZAjwr6Hw78jOZbCpmyD84rEk2Vc9ncFw/exec";
+    const API_TOKEN = "my_secret_token_12345";
+
+    const DAYS = [1, 2, 3, 4, 5];
+    const DAY_LABELS = { 1: "週一", 2: "週二", 3: "週三", 4: "週四", 5: "週五" };
+
+    const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const PERIOD_LABELS = {
+      1: "早自修",
+      2: "第1節",
+      3: "第2節",
+      4: "第3節",
+      5: "第4節",
+      6: "午休",
+      7: "第5節",
+      8: "第6節",
+      9: "第7節"
+    };
+
+    // 原始課表對照表 [period][day]
+    const TIMETABLE = {
+      1: { 1: "早自修", 2: "早自修", 3: "早自修", 4: "早自修", 5: "早自修" },
+      2: { 1: "國文", 2: "生活科技", 3: "創意思考", 4: "自然探究", 5: "英文" },
+      3: { 1: "英文", 2: "生活科技", 3: "創意思考", 4: "自然探究", 5: "公民" },
+      4: { 1: "特色活動", 2: "選修生物", 3: "國文", 4: "數學A", 5: "選修化學" },
+      5: { 1: "班(週)會", 2: "選修生物", 3: "數學A", 4: "選修物理", 5: "自主學習" },
+      6: { 1: "午休", 2: "午休", 3: "午休", 4: "午休", 5: "午休" },
+      7: { 1: "公民", 2: "國文", 3: "體(泳)育", 4: "英文", 5: "數學A" },
+      8: { 1: "體育", 2: "物理增補", 3: "選修化學", 4: "閱讀理解", 5: "國文" },
+      9: { 1: "數學A", 2: "英文", 3: "社團", 4: "閱讀(生)", 5: "選修物理" }
+    };
+
+    // 科目合併規則
+    function normalizeSubject(rawName) {
+      if (rawName === "閱讀(生)") return "選修生物";
+      if (rawName === "體(泳)育") return "體育";
+      if (rawName === "物理增補") return "選修物理";
+      return rawName;
+    }
+
+    // 全域狀態
+    let rawRecords = [];
+    let processedData = null;
+    let mode1 = "rate"; // 'rate' | 'count'
+    let mode2 = "rate"; // 'rate' | 'count'
+    let subjectChartInstance = null;
+    let slotChartInstance = null;
+
+    // 註冊 ChartDataLabels
+    Chart.register(ChartDataLabels);
+
+    // ==========================================
+    // 2. 資料擷取
+    // ==========================================
+    async function loadData() {
+      const statusEl = document.getElementById("apiStatus");
+      const loadingBox = document.getElementById("loadingBox");
+      const loadingText = document.getElementById("loadingText");
+      const dashboard = document.getElementById("dashboardContent");
+
+      statusEl.className = "status-badge";
+      statusEl.textContent = "正在連線讀取資料...";
+      loadingBox.classList.remove("hidden");
+      dashboard.classList.add("hidden");
+      loadingText.textContent = "正在從 Google Apps Script 擷取手機櫃紀錄資料，請稍候...";
+
+      try {
+        const url = `${GAS_URL}?token=${encodeURIComponent(API_TOKEN)}`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP 錯誤狀態碼: ${response.status}`);
+        }
+        const json = await response.json();
+        if (json.status !== "success" || !Array.isArray(json.data)) {
+          throw new Error(json.message || "API 回傳格式不正確");
+        }
+
+        rawRecords = json.data;
+        processedData = analyzeRecords(rawRecords);
+
+        updateSummaryCards(processedData);
+        renderSection1();
+        renderSection2();
+        renderSubjectChart(processedData.subjectStats);
+        renderSlotChart(processedData.slotStats);
+
+        statusEl.className = "status-badge success";
+        statusEl.textContent = `✅ 已同步最新資料（共 ${rawRecords.length.toLocaleString()} 筆）`;
+        loadingBox.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "status-badge error";
+        statusEl.textContent = "❌ 資料讀取失敗";
+        loadingText.innerHTML = `<span style="color:#dc2626;font-weight:700;">資料讀取失敗：${err.message}</span><br><small>請檢查網路連線、GAS 部署權限或點擊右上角「重新整理資料」。</small>`;
+      }
+    }
+
+    // ==========================================
+    // 3. 核心統計運算邏輯
+    // ==========================================
+    function analyzeRecords(records) {
+      // 過濾出有效星期(1~5)與節次(1~9)
+      const validRecords = records.filter(
+        r => DAYS.includes(Number(r.day)) && PERIODS.includes(Number(r.period))
+      );
+
+      // 依 (week, day, period) 分組，判斷單一週次的該節課是否「未上課（任一格位 status === 4）」
+      const sessionMap = new Map();
+      const weekSet = new Set();
+
+      for (const r of validRecords) {
+        const w = Number(r.week);
+        const d = Number(r.day);
+        const p = Number(r.period);
+        const slot = Number(r.slot);
+        const st = Number(r.status);
+
+        weekSet.add(w);
+        const key = `${w}_${d}_${p}`;
+        if (!sessionMap.has(key)) {
+          sessionMap.set(key, {
+            week: w,
+            day: d,
+            period: p,
+            hasStatus4: false,
+            records: []
+          });
+        }
+        const session = sessionMap.get(key);
+        if (st === 4) {
+          session.hasStatus4 = true;
+        }
+        session.records.push({ slot, status: st });
+      }
+
+      // ------------------------------------------
+      // A. 功能 1：全週次課表統計（依 day, period 彙總）
+      // ------------------------------------------
+      const cellStats = {}; // [period][day]
+      let totalOneAll = 0;
+      let totalZeroAll = 0;
+      let totalValidSessionCount = 0;
+
+      for (const p of PERIODS) {
+        cellStats[p] = {};
+        for (const d of DAYS) {
+          cellStats[p][d] = {
+            oneCount: 0,
+            zeroCount: 0,
+            validSessionCount: 0, // 該星期節次有上課的週次數量
+            avgCount: null,       // 平均每節繳交支數
+            rate: null            // 繳交比例 (0 ~ 100)
+          };
+        }
+      }
+
+      for (const session of sessionMap.values()) {
+        // 只要有一格是 4 就當作沒上課，不列入計算
+        if (session.hasStatus4) continue;
+
+        const target = cellStats[session.period][session.day];
+        let sessionOnes = 0;
+        let sessionZeros = 0;
+
+        for (const item of session.records) {
+          if (item.status === 1) sessionOnes++;
+          else if (item.status === 0) sessionZeros++;
+        }
+
+        // 若該週該節次有紀錄到 1 或 0，計入有效上課節次
+        if (sessionOnes + sessionZeros > 0) {
+          target.oneCount += sessionOnes;
+          target.zeroCount += sessionZeros;
+          target.validSessionCount += 1;
+
+          totalOneAll += sessionOnes;
+          totalZeroAll += sessionZeros;
+          totalValidSessionCount += 1;
+        }
+      }
+
+      for (const p of PERIODS) {
+        for (const d of DAYS) {
+          const c = cellStats[p][d];
+          const denom = c.oneCount + c.zeroCount;
+          if (denom > 0 && c.validSessionCount > 0) {
+            c.avgCount = c.oneCount / c.validSessionCount;
+            c.rate = (c.oneCount / denom) * 100;
+          } else {
+            c.avgCount = null;
+            c.rate = null;
+          }
+        }
+      }
+
+      // ------------------------------------------
+      // B. 功能 2：相較於上節課變化量（按單週單日順序計算，再取全週次平均）
+      // ------------------------------------------
+      const deltaAcc = {}; // [period][day]
+      for (const p of PERIODS) {
+        deltaAcc[p] = {};
+        for (const d of DAYS) {
+          deltaAcc[p][d] = {
+            countDeltas: [],
+            rateDeltas: [],
+            avgCountDelta: null,
+            avgRateDelta: null
+          };
+        }
+      }
+
+      const sortedWeeks = Array.from(weekSet).sort((a, b) => a - b);
+      for (const w of sortedWeeks) {
+        for (const d of DAYS) {
+          // 每天開始前（早自修之前），基準視為全部未交：0 支、0%
+          let prevCount = 0;
+          let prevRate = 0;
+
+          for (const p of PERIODS) {
+            const session = sessionMap.get(`${w}_${d}_${p}`);
+            // 若無資料或任一格為 4（未上課），跳過且不更新 prevCount / prevRate
+            if (!session || session.hasStatus4) {
+              continue;
+            }
+
+            let ones = 0;
+            let zeros = 0;
+            for (const item of session.records) {
+              if (item.status === 1) ones++;
+              else if (item.status === 0) zeros++;
+            }
+
+            const denom = ones + zeros;
+            if (denom === 0) {
+              // 若該節無 1 也無 0，同樣跳過
+              continue;
+            }
+
+            const currCount = ones;
+            const currRate = (ones / denom) * 100;
+
+            deltaAcc[p][d].countDeltas.push(currCount - prevCount);
+            deltaAcc[p][d].rateDeltas.push(currRate - prevRate);
+
+            // 更新「前一個有上課的節次」基準
+            prevCount = currCount;
+            prevRate = currRate;
+          }
+        }
+      }
+
+      for (const p of PERIODS) {
+        for (const d of DAYS) {
+          const item = deltaAcc[p][d];
+          if (item.countDeltas.length > 0) {
+            const sumC = item.countDeltas.reduce((a, b) => a + b, 0);
+            const sumR = item.rateDeltas.reduce((a, b) => a + b, 0);
+            item.avgCountDelta = sumC / item.countDeltas.length;
+            item.avgRateDelta = sumR / item.rateDeltas.length;
+          }
+        }
+      }
+
+      // ------------------------------------------
+      // C. 功能 3：各科目繳交比例（全週次合併，由大到小排序）
+      // ------------------------------------------
+      const subjectMap = new Map();
+      for (const p of PERIODS) {
+        for (const d of DAYS) {
+          const subj = normalizeSubject(TIMETABLE[p][d]);
+          if (!subjectMap.has(subj)) {
+            subjectMap.set(subj, { subject: subj, oneCount: 0, zeroCount: 0 });
+          }
+          const entry = subjectMap.get(subj);
+          entry.oneCount += cellStats[p][d].oneCount;
+          entry.zeroCount += cellStats[p][d].zeroCount;
+        }
+      }
+
+      const subjectStats = Array.from(subjectMap.values())
+        .map(s => {
+          const denom = s.oneCount + s.zeroCount;
+          const rate = denom > 0 ? (s.oneCount / denom) * 100 : 0;
+          return { ...s, denom, rate };
+        })
+        .filter(s => s.denom > 0)
+        .sort((a, b) => b.rate - a.rate);
+
+      // ------------------------------------------
+      // D. 功能 4：班級個人（格位）繳交率（自動隱藏只有 0 紀錄的空櫃）
+      // ------------------------------------------
+      const slotMap = new Map();
+      for (const session of sessionMap.values()) {
+        if (session.hasStatus4) continue; // 未上課節次不計入
+        for (const item of session.records) {
+          const slot = item.slot;
+          if (!slotMap.has(slot)) {
+            slotMap.set(slot, { slot, oneCount: 0, zeroCount: 0, otherCount: 0 });
+          }
+          const entry = slotMap.get(slot);
+          if (item.status === 1) entry.oneCount++;
+          else if (item.status === 0) entry.zeroCount++;
+          else entry.otherCount++;
+        }
+      }
+
+      // 自動隱藏只有 0 紀錄的空櫃（即 oneCount === 0 且沒有任何 1 紀錄的空櫃；若完全無 1+0 也排除）
+      const slotStats = Array.from(slotMap.values())
+        .filter(s => s.oneCount > 0) // 只要有過 1 紀錄即為使用中格位；僅有 0 紀錄的空櫃自動隱藏
+        .map(s => {
+          const denom = s.oneCount + s.zeroCount;
+          const rate = denom > 0 ? (s.oneCount / denom) * 100 : 0;
+          return { ...s, denom, rate };
+        })
+        .sort((a, b) => a.slot - b.slot);
+
+      const overallRate = (totalOneAll + totalZeroAll) > 0
+        ? (totalOneAll / (totalOneAll + totalZeroAll)) * 100
+        : 0;
+      const overallAvgCount = totalValidSessionCount > 0
+        ? totalOneAll / totalValidSessionCount
+        : 0;
+
+      return {
+        weeks: sortedWeeks,
+        totalRecords: validRecords.length,
+        overallRate,
+        overallAvgCount,
+        totalOneAll,
+        totalZeroAll,
+        cellStats,
+        deltaAcc,
+        subjectStats,
+        slotStats
+      };
+    }
+
+    // ==========================================
+    // 4. 更新摘要卡片
+    // ==========================================
+    function updateSummaryCards(data) {
+      const wText = data.weeks.length > 0
+        ? `第 ${data.weeks[0]} ~ ${data.weeks[data.weeks.length - 1]} 週（共 ${data.weeks.length} 週）`
+        : "無週次資料";
+      document.getElementById("statWeeks").textContent = `${data.weeks.length} 週`;
+      document.getElementById("statRecords").textContent = `${wText} ｜ ${data.totalRecords.toLocaleString()} 筆`;
+
+      document.getElementById("statOverallRate").textContent = `${data.overallRate.toFixed(1)}%`;
+      document.getElementById("statOverallCounts").textContent = `有交 ${data.totalOneAll.toLocaleString()} / 未交 ${data.totalZeroAll.toLocaleString()}`;
+
+      document.getElementById("statAvgCount").textContent = `${data.overallAvgCount.toFixed(1)} 支`;
+      document.getElementById("statActiveSlots").textContent = `${data.slotStats.length} 格`;
+    }
+
+    // ==========================================
+    // 5. 功能 1 渲染（熱力圖 & 數字圖）
+    // ==========================================
+    function setMode1(newMode) {
+      mode1 = newMode;
+      document.querySelectorAll("#modeToggle1 button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === newMode);
+      });
+      renderSection1();
+    }
+
+    function getRateHeatmapStyle(rate) {
+      if (rate === null || isNaN(rate)) {
+        return { bg: "#f1f5f9", color: "#94a3b8" };
+      }
+      // 0% (紅 hsl 0, 85%, 92%) -> 50% (黃 hsl 48, 95%, 88%) -> 100% (綠 hsl 142, 72%, 40%)
+      const clamped = Math.max(0, Math.min(100, rate));
+      let h, s, l, textColor;
+      if (clamped < 50) {
+        const ratio = clamped / 50;
+        h = 0 + ratio * 48;
+        s = 85 + ratio * 10;
+        l = 92 - ratio * 4;
+        textColor = "#1e293b";
+      } else {
+        const ratio = (clamped - 50) / 50;
+        h = 48 + ratio * 94;
+        s = 95 - ratio * 23;
+        l = 88 - ratio * 48;
+        textColor = clamped >= 78 ? "#ffffff" : "#0f172a";
+      }
+      return {
+        bg: `hsl(${h.toFixed(0)}, ${s.toFixed(0)}%, ${l.toFixed(0)}%)`,
+        color: textColor
+      };
+    }
+
+    function renderSection1() {
+      const isRate = mode1 === "rate";
+      const modeLabel = isRate ? "繳交比例" : "平均繳交支數";
+      document.getElementById("title-heatmap-1").textContent = `課表熱力圖（${modeLabel}）`;
+      document.getElementById("title-number-1").textContent = `課表數字圖（${modeLabel}）`;
+
+      // 找出平均支數的最大值作為色階基準（通常接近全班人數 46）
+      let maxAvgCount = 1;
+      for (const p of PERIODS) {
+        for (const d of DAYS) {
+          const val = processedData.cellStats[p][d].avgCount;
+          if (val !== null && val > maxAvgCount) maxAvgCount = val;
+        }
+      }
+
+      document.getElementById("table-heatmap-1").innerHTML = buildTimetableHtml(true, maxAvgCount);
+      document.getElementById("table-number-1").innerHTML = buildTimetableHtml(false, maxAvgCount);
+    }
+
+    function buildTimetableHtml(isHeatmap, maxAvgCount) {
+      const isRate = mode1 === "rate";
+      let html = `<table class="timetable"><thead><tr><th class="period-col">節次 \ 星期</th>`;
+      for (const d of DAYS) {
+        html += `<th>${DAY_LABELS[d]}</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      for (const p of PERIODS) {
+        html += `<tr><th>${PERIOD_LABELS[p]}</th>`;
+        for (const d of DAYS) {
+          const cell = processedData.cellStats[p][d];
+          const subj = TIMETABLE[p][d];
+          let displayVal = "N/A";
+          let subVal = "";
+          let styleAttr = "";
+
+          if (cell.rate !== null && cell.avgCount !== null) {
+            if (isRate) {
+              displayVal = `${cell.rate.toFixed(1)}%`;
+              subVal = `(${cell.oneCount}/${cell.oneCount + cell.zeroCount})`;
+            } else {
+              displayVal = `${cell.avgCount.toFixed(1)} 支`;
+              subVal = `(共${cell.validSessionCount}次)`;
+            }
+
+            if (isHeatmap) {
+              const pct = isRate ? cell.rate : (cell.avgCount / maxAvgCount) * 100;
+              const st = getRateHeatmapStyle(pct);
+              styleAttr = `style="background-color:${st.bg};color:${st.color};"`;
+            } else {
+              styleAttr = `style="background-color:#ffffff;color:#0f172a;"`;
+            }
+          } else {
+            styleAttr = `style="background-color:#f8fafc;color:#94a3b8;"`;
+          }
+
+          html += `<td ${styleAttr}>
+            <span class="cell-subject">${subj}</span>
+            <span class="cell-val">${displayVal}</span>
+            ${!isHeatmap && subVal ? `<span class="cell-subval">${subVal}</span>` : ""}
+          </td>`;
+        }
+        html += `</tr>`;
+      }
+
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    // ==========================================
+    // 6. 功能 2 渲染（變化量熱力圖 & 數字圖）
+    // ==========================================
+    function setMode2(newMode) {
+      mode2 = newMode;
+      document.querySelectorAll("#modeToggle2 button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === newMode);
+      });
+      renderSection2();
+    }
+
+    function getDeltaHeatmapStyle(val, maxAbs) {
+      if (val === null || isNaN(val)) {
+        return { bg: "#f1f5f9", color: "#94a3b8" };
+      }
+      if (Math.abs(val) < 0.05) {
+        return { bg: "#f8fafc", color: "#334155" };
+      }
+      const norm = Math.min(1, Math.abs(val) / (maxAbs || 1));
+      if (val > 0) {
+        // 正值：淺綠到深綠
+        const l = 95 - norm * 52;
+        const color = norm > 0.65 ? "#ffffff" : "#14532d";
+        return { bg: `hsl(142, 72%, ${l.toFixed(0)}%)`, color };
+      } else {
+        // 負值：淺紅到深紅
+        const l = 95 - norm * 48;
+        const color = norm > 0.65 ? "#ffffff" : "#7f1d1d";
+        return { bg: `hsl(0, 82%, ${l.toFixed(0)}%)`, color };
+      }
+    }
+
+    function renderSection2() {
+      const isRate = mode2 === "rate";
+      const modeLabel = isRate ? "繳交比例變化" : "平均繳交支數變化";
+      document.getElementById("title-heatmap-2").textContent = `課表變化量熱力圖（${modeLabel}）`;
+      document.getElementById("title-number-2").textContent = `課表變化量數字圖（${modeLabel}）`;
+
+      let maxAbs = 0.1;
+      for (const p of PERIODS) {
+        for (const d of DAYS) {
+          const item = processedData.deltaAcc[p][d];
+          const v = isRate ? item.avgRateDelta : item.avgCountDelta;
+          if (v !== null && Math.abs(v) > maxAbs) {
+            maxAbs = Math.abs(v);
+          }
+        }
+      }
+
+      document.getElementById("table-heatmap-2").innerHTML = buildDeltaTableHtml(true, maxAbs);
+      document.getElementById("table-number-2").innerHTML = buildDeltaTableHtml(false, maxAbs);
+    }
+
+    function buildDeltaTableHtml(isHeatmap, maxAbs) {
+      const isRate = mode2 === "rate";
+      let html = `<table class="timetable"><thead><tr><th class="period-col">節次 \ 星期</th>`;
+      for (const d of DAYS) {
+        html += `<th>${DAY_LABELS[d]}</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      for (const p of PERIODS) {
+        html += `<tr><th>${PERIOD_LABELS[p]}</th>`;
+        for (const d of DAYS) {
+          const item = processedData.deltaAcc[p][d];
+          const subj = TIMETABLE[p][d];
+          const val = isRate ? item.avgRateDelta : item.avgCountDelta;
+
+          let displayVal = "N/A";
+          let styleAttr = "";
+
+          if (val !== null) {
+            const sign = val > 0.0001 ? "+" : "";
+            displayVal = isRate
+              ? `${sign}${val.toFixed(1)}%`
+              : `${sign}${val.toFixed(1)} 支`;
+
+            if (isHeatmap) {
+              const st = getDeltaHeatmapStyle(val, maxAbs);
+              styleAttr = `style="background-color:${st.bg};color:${st.color};"`;
+            } else {
+              const numColor = val > 0.05 ? "#15803d" : (val < -0.05 ? "#dc2626" : "#334155");
+              styleAttr = `style="background-color:#ffffff;color:${numColor};"`;
+            }
+          } else {
+            styleAttr = `style="background-color:#f8fafc;color:#94a3b8;"`;
+          }
+
+          html += `<td ${styleAttr}>
+            <span class="cell-subject" style="${!isHeatmap ? 'color:#64748b;' : ''}">${subj}</span>
+            <span class="cell-val">${displayVal}</span>
+          </td>`;
+        }
+        html += `</tr>`;
+      }
+
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    // ==========================================
+    // 7. 功能 3：各科目繳交比例柱狀圖
+    // ==========================================
+    function renderSubjectChart(subjectStats) {
+      const ctx = document.getElementById("subjectChart").getContext("2d");
+      if (subjectChartInstance) {
+        subjectChartInstance.destroy();
+      }
+
+      const labels = subjectStats.map(s => s.subject);
+      const dataValues = subjectStats.map(s => Number(s.rate.toFixed(2)));
+      const bgColors = dataValues.map(v => {
+        if (v >= 90) return "#16a34a";
+        if (v >= 80) return "#2563eb";
+        if (v >= 70) return "#f59e0b";
+        return "#ef4444";
+      });
+
+      subjectChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "繳交比例 (%)",
+            data: dataValues,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { top: 28, right: 16, left: 8, bottom: 8 }
+          },
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: "各科目手機繳交比例排行（由高至低）",
+              font: { size: 15, weight: "bold" },
+              color: "#0f172a",
+              padding: { bottom: 16 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const idx = ctx.dataIndex;
+                  const item = subjectStats[idx];
+                  return `繳交比例：${item.rate.toFixed(1)}%（有交 ${item.oneCount} / 有效 ${item.denom}）`;
+                }
+              }
+            },
+            datalabels: {
+              anchor: "end",
+              align: "top",
+              offset: 2,
+              color: "#1e293b",
+              font: { size: 11, weight: "bold" },
+              formatter: (val) => `${val.toFixed(1)}%`
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 105,
+              ticks: {
+                callback: v => (v <= 100 ? `${v}%` : "")
+              },
+              title: {
+                display: true,
+                text: "繳交比例 (%)",
+                font: { weight: "bold" }
+              },
+              grid: { color: "#e2e8f0" }
+            },
+            x: {
+              ticks: {
+                autoSkip: false,
+                maxRotation: 35,
+                minRotation: 0,
+                font: { size: 12, weight: "600" }
+              },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // 8. 功能 4：班級個人（格位）繳交率柱狀圖
+    // ==========================================
+    function renderSlotChart(slotStats) {
+      const ctx = document.getElementById("slotChart").getContext("2d");
+      if (slotChartInstance) {
+        slotChartInstance.destroy();
+      }
+
+      const labels = slotStats.map(s => `${s.slot}號`);
+      const dataValues = slotStats.map(s => Number(s.rate.toFixed(2)));
+      const bgColors = dataValues.map(v => {
+        if (v >= 90) return "#0d9488";
+        if (v >= 75) return "#3b82f6";
+        if (v >= 60) return "#f59e0b";
+        return "#ef4444";
+      });
+
+      slotChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "個人繳交率 (%)",
+            data: dataValues,
+            backgroundColor: bgColors,
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { top: 28, right: 16, left: 8, bottom: 8 }
+          },
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: "班級各格位（座號）手機繳交率統計",
+              font: { size: 15, weight: "bold" },
+              color: "#0f172a",
+              padding: { bottom: 16 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const idx = ctx.dataIndex;
+                  const item = slotStats[idx];
+                  return `繳交率：${item.rate.toFixed(1)}%（有交 ${item.oneCount} / 有效 ${item.denom}）`;
+                }
+              }
+            },
+            datalabels: {
+              anchor: "end",
+              align: "top",
+              rotation: -90,
+              offset: 4,
+              color: "#334155",
+              font: { size: 10, weight: "bold" },
+              formatter: (val) => `${val.toFixed(0)}%`
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 108,
+              ticks: {
+                callback: v => (v <= 100 ? `${v}%` : "")
+              },
+              title: {
+                display: true,
+                text: "繳交率 (%)",
+                font: { weight: "bold" }
+              },
+              grid: { color: "#e2e8f0" }
+            },
+            x: {
+              ticks: {
+                autoSkip: false,
+                maxRotation: 45,
+                minRotation: 45,
+                font: { size: 11 }
+              },
+              title: {
+                display: true,
+                text: "格位編號（座號）",
+                font: { weight: "bold" }
+              },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // 9. PNG 圖檔匯出功能
+    // ==========================================
+    async function downloadElementAsPng(elementId, filename) {
+      const target = document.getElementById(elementId);
+      if (!target) return;
+      try {
+        const canvas = await html2canvas(target, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          useCORS: true
+        });
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (err) {
+        alert("匯出圖片時發生錯誤：" + err.message);
+      }
+    }
+
+    function downloadChartAsPng(canvasId, filename) {
+      const srcCanvas = document.getElementById(canvasId);
+      if (!srcCanvas) return;
+      // 建立白底暫存 Canvas 避免透明背景在部分檢視器變黑
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = srcCanvas.width;
+      tempCanvas.height = srcCanvas.height;
+      const tCtx = tempCanvas.getContext("2d");
+      tCtx.fillStyle = "#ffffff";
+      tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+      tCtx.drawImage(srcCanvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = tempCanvas.toDataURL("image/png");
+      link.click();
+    }
+
+    // 頁面載入後自動擷取資料
+    window.addEventListener("DOMContentLoaded", loadData);
+  </script>
+</body>
+</html>
