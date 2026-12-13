@@ -202,6 +202,24 @@
       flex-wrap: wrap;
     }
 
+    select.week-select {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #1e293b;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select.week-select:hover,
+    select.week-select:focus {
+      border-color: var(--primary);
+    }
+
     .toggle-pill {
       display: inline-flex;
       background: #f1f5f9;
@@ -427,6 +445,9 @@
             <p>彙總所有週次同一星期與節次之表現；「繳交數」為平均每節支數，「繳交比例」為 1數 / (1數 + 0數)。</p>
           </div>
           <div class="controls-group">
+            <select id="weekSelect1" class="week-select" onchange="setWeek1(this.value)" title="選擇統計週次">
+              <option value="all">全部週次（彙總）</option>
+            </select>
             <div class="toggle-pill" id="modeToggle1">
               <button class="active" data-mode="rate" onclick="setMode1('rate')">繳交比例 (%)</button>
               <button data-mode="count" onclick="setMode1('count')">繳交數 (平均支數)</button>
@@ -439,7 +460,7 @@
           <div class="capture-box" id="box-heatmap-1">
             <div class="capture-box-header">
               <h3 id="title-heatmap-1">課表熱力圖（繳交比例）</h3>
-              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-1', '1A_課表熱力圖.png')">📥 下載 PNG</button>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-1', `1A_課表熱力圖_${selectedWeek1 === 'all' ? '全部週次' : '第' + selectedWeek1 + '週'}.png`)">📥 下載 PNG</button>
             </div>
             <div class="table-wrapper" id="table-heatmap-1"></div>
             <div class="legend-bar">
@@ -453,7 +474,7 @@
           <div class="capture-box" id="box-number-1">
             <div class="capture-box-header">
               <h3 id="title-number-1">課表數字圖（繳交比例）</h3>
-              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-1', '1B_課表數字圖.png')">📥 下載 PNG</button>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-1', `1B_課表數字圖_${selectedWeek1 === 'all' ? '全部週次' : '第' + selectedWeek1 + '週'}.png`)">📥 下載 PNG</button>
             </div>
             <div class="table-wrapper" id="table-number-1"></div>
             <div class="legend-bar">
@@ -471,6 +492,9 @@
             <p>計算該節次相較於「前一個有上課的節次」之增減幅度；早自修（代碼 1）的上一節課視為全部未交（0 支 / 0%）。若該節次任一格位為狀態 4 則視為未上課並跳過比較。</p>
           </div>
           <div class="controls-group">
+            <select id="weekSelect2" class="week-select" onchange="setWeek2(this.value)" title="選擇統計週次">
+              <option value="all">全部週次（彙總）</option>
+            </select>
             <div class="toggle-pill" id="modeToggle2">
               <button class="active" data-mode="rate" onclick="setMode2('rate')">繳交比例變化 (百分點)</button>
               <button data-mode="count" onclick="setMode2('count')">繳交數變化 (平均支數)</button>
@@ -483,7 +507,7 @@
           <div class="capture-box" id="box-heatmap-2">
             <div class="capture-box-header">
               <h3 id="title-heatmap-2">課表變化量熱力圖（繳交比例變化）</h3>
-              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-2', '2A_變化量課表熱力圖.png')">📥 下載 PNG</button>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-heatmap-2', `2A_變化量課表熱力圖_${selectedWeek2 === 'all' ? '全部週次' : '第' + selectedWeek2 + '週'}.png`)">📥 下載 PNG</button>
             </div>
             <div class="table-wrapper" id="table-heatmap-2"></div>
             <div class="legend-bar">
@@ -497,7 +521,7 @@
           <div class="capture-box" id="box-number-2">
             <div class="capture-box-header">
               <h3 id="title-number-2">課表變化量數字圖（繳交比例變化）</h3>
-              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-2', '2B_變化量課表數字圖.png')">📥 下載 PNG</button>
+              <button class="btn-download" data-html2canvas-ignore="true" onclick="downloadElementAsPng('box-number-2', `2B_變化量課表數字圖_${selectedWeek2 === 'all' ? '全部週次' : '第' + selectedWeek2 + '週'}.png`)">📥 下載 PNG</button>
             </div>
             <div class="table-wrapper" id="table-number-2"></div>
             <div class="legend-bar">
@@ -590,6 +614,8 @@
     let processedData = null;
     let mode1 = "rate"; // 'rate' | 'count'
     let mode2 = "rate"; // 'rate' | 'count'
+    let selectedWeek1 = "all"; // 'all' | number
+    let selectedWeek2 = "all"; // 'all' | number
     let subjectChartInstance = null;
     let slotChartInstance = null;
 
@@ -625,6 +651,7 @@
         rawRecords = json.data;
         processedData = analyzeRecords(rawRecords);
 
+        populateWeekSelects(processedData.weeks);
         updateSummaryCards(processedData);
         renderSection1();
         renderSection2();
@@ -681,45 +708,76 @@
         session.records.push({ slot, status: st });
       }
 
+      const sortedWeeks = Array.from(weekSet).sort((a, b) => a - b);
+
+      // 建立空白課表統計容器
+      function createEmptyCellStats() {
+        const obj = {};
+        for (const p of PERIODS) {
+          obj[p] = {};
+          for (const d of DAYS) {
+            obj[p][d] = {
+              oneCount: 0,
+              zeroCount: 0,
+              validSessionCount: 0,
+              avgCount: null,
+              rate: null
+            };
+          }
+        }
+        return obj;
+      }
+
+      function finalizeCellStats(statsObj) {
+        for (const p of PERIODS) {
+          for (const d of DAYS) {
+            const c = statsObj[p][d];
+            const denom = c.oneCount + c.zeroCount;
+            if (denom > 0 && c.validSessionCount > 0) {
+              c.avgCount = c.oneCount / c.validSessionCount;
+              c.rate = (c.oneCount / denom) * 100;
+            } else {
+              c.avgCount = null;
+              c.rate = null;
+            }
+          }
+        }
+      }
+
       // ------------------------------------------
-      // A. 功能 1：全週次課表統計（依 day, period 彙總）
+      // A. 功能 1：全週次與單週次課表統計（依 day, period 彙總）
       // ------------------------------------------
-      const cellStats = {}; // [period][day]
+      const cellStatsAll = createEmptyCellStats();
+      const cellStatsByWeek = {};
+      for (const w of sortedWeeks) {
+        cellStatsByWeek[w] = createEmptyCellStats();
+      }
+
       let totalOneAll = 0;
       let totalZeroAll = 0;
       let totalValidSessionCount = 0;
-
-      for (const p of PERIODS) {
-        cellStats[p] = {};
-        for (const d of DAYS) {
-          cellStats[p][d] = {
-            oneCount: 0,
-            zeroCount: 0,
-            validSessionCount: 0, // 該星期節次有上課的週次數量
-            avgCount: null,       // 平均每節繳交支數
-            rate: null            // 繳交比例 (0 ~ 100)
-          };
-        }
-      }
 
       for (const session of sessionMap.values()) {
         // 只要有一格是 4 就當作沒上課，不列入計算
         if (session.hasStatus4) continue;
 
-        const target = cellStats[session.period][session.day];
         let sessionOnes = 0;
         let sessionZeros = 0;
-
         for (const item of session.records) {
           if (item.status === 1) sessionOnes++;
           else if (item.status === 0) sessionZeros++;
         }
 
-        // 若該週該節次有紀錄到 1 或 0，計入有效上課節次
         if (sessionOnes + sessionZeros > 0) {
-          target.oneCount += sessionOnes;
-          target.zeroCount += sessionZeros;
-          target.validSessionCount += 1;
+          const targetAll = cellStatsAll[session.period][session.day];
+          targetAll.oneCount += sessionOnes;
+          targetAll.zeroCount += sessionZeros;
+          targetAll.validSessionCount += 1;
+
+          const targetWeek = cellStatsByWeek[session.week][session.period][session.day];
+          targetWeek.oneCount += sessionOnes;
+          targetWeek.zeroCount += sessionZeros;
+          targetWeek.validSessionCount += 1;
 
           totalOneAll += sessionOnes;
           totalZeroAll += sessionZeros;
@@ -727,37 +785,51 @@
         }
       }
 
-      for (const p of PERIODS) {
-        for (const d of DAYS) {
-          const c = cellStats[p][d];
-          const denom = c.oneCount + c.zeroCount;
-          if (denom > 0 && c.validSessionCount > 0) {
-            c.avgCount = c.oneCount / c.validSessionCount;
-            c.rate = (c.oneCount / denom) * 100;
-          } else {
-            c.avgCount = null;
-            c.rate = null;
+      finalizeCellStats(cellStatsAll);
+      for (const w of sortedWeeks) {
+        finalizeCellStats(cellStatsByWeek[w]);
+      }
+      const cellStats = cellStatsAll; // 相容後續科目統計
+
+      // ------------------------------------------
+      // B. 功能 2：相較於上節課變化量（全週次平均 & 單週次）
+      // ------------------------------------------
+      function createEmptyDeltaAcc() {
+        const obj = {};
+        for (const p of PERIODS) {
+          obj[p] = {};
+          for (const d of DAYS) {
+            obj[p][d] = {
+              countDeltas: [],
+              rateDeltas: [],
+              avgCountDelta: null,
+              avgRateDelta: null
+            };
+          }
+        }
+        return obj;
+      }
+
+      function finalizeDeltaAcc(accObj) {
+        for (const p of PERIODS) {
+          for (const d of DAYS) {
+            const item = accObj[p][d];
+            if (item.countDeltas.length > 0) {
+              const sumC = item.countDeltas.reduce((a, b) => a + b, 0);
+              const sumR = item.rateDeltas.reduce((a, b) => a + b, 0);
+              item.avgCountDelta = sumC / item.countDeltas.length;
+              item.avgRateDelta = sumR / item.rateDeltas.length;
+            }
           }
         }
       }
 
-      // ------------------------------------------
-      // B. 功能 2：相較於上節課變化量（按單週單日順序計算，再取全週次平均）
-      // ------------------------------------------
-      const deltaAcc = {}; // [period][day]
-      for (const p of PERIODS) {
-        deltaAcc[p] = {};
-        for (const d of DAYS) {
-          deltaAcc[p][d] = {
-            countDeltas: [],
-            rateDeltas: [],
-            avgCountDelta: null,
-            avgRateDelta: null
-          };
-        }
+      const deltaAccAll = createEmptyDeltaAcc();
+      const deltaAccByWeek = {};
+      for (const w of sortedWeeks) {
+        deltaAccByWeek[w] = createEmptyDeltaAcc();
       }
 
-      const sortedWeeks = Array.from(weekSet).sort((a, b) => a - b);
       for (const w of sortedWeeks) {
         for (const d of DAYS) {
           // 每天開始前（早自修之前），基準視為全部未交：0 支、0%
@@ -780,15 +852,19 @@
 
             const denom = ones + zeros;
             if (denom === 0) {
-              // 若該節無 1 也無 0，同樣跳過
               continue;
             }
 
             const currCount = ones;
             const currRate = (ones / denom) * 100;
+            const dCount = currCount - prevCount;
+            const dRate = currRate - prevRate;
 
-            deltaAcc[p][d].countDeltas.push(currCount - prevCount);
-            deltaAcc[p][d].rateDeltas.push(currRate - prevRate);
+            deltaAccAll[p][d].countDeltas.push(dCount);
+            deltaAccAll[p][d].rateDeltas.push(dRate);
+
+            deltaAccByWeek[w][p][d].countDeltas.push(dCount);
+            deltaAccByWeek[w][p][d].rateDeltas.push(dRate);
 
             // 更新「前一個有上課的節次」基準
             prevCount = currCount;
@@ -797,16 +873,9 @@
         }
       }
 
-      for (const p of PERIODS) {
-        for (const d of DAYS) {
-          const item = deltaAcc[p][d];
-          if (item.countDeltas.length > 0) {
-            const sumC = item.countDeltas.reduce((a, b) => a + b, 0);
-            const sumR = item.rateDeltas.reduce((a, b) => a + b, 0);
-            item.avgCountDelta = sumC / item.countDeltas.length;
-            item.avgRateDelta = sumR / item.rateDeltas.length;
-          }
-        }
+      finalizeDeltaAcc(deltaAccAll);
+      for (const w of sortedWeeks) {
+        finalizeDeltaAcc(deltaAccByWeek[w]);
       }
 
       // ------------------------------------------
@@ -876,8 +945,10 @@
         overallAvgCount,
         totalOneAll,
         totalZeroAll,
-        cellStats,
-        deltaAcc,
+        cellStatsAll,
+        cellStatsByWeek,
+        deltaAccAll,
+        deltaAccByWeek,
         subjectStats,
         slotStats
       };
@@ -898,6 +969,44 @@
 
       document.getElementById("statAvgCount").textContent = `${data.overallAvgCount.toFixed(1)} 支`;
       document.getElementById("statActiveSlots").textContent = "1 ~ 46 格";
+    }
+
+    // ==========================================
+    // 4.5 週次下拉選單初始化與切換
+    // ==========================================
+    function populateWeekSelects(weeks) {
+      const sel1 = document.getElementById("weekSelect1");
+      const sel2 = document.getElementById("weekSelect2");
+      const optionsHtml = `<option value="all">全部週次（彙總）</option>` +
+        weeks.map(w => `<option value="${w}">第 ${w} 週</option>`).join("");
+
+      sel1.innerHTML = optionsHtml;
+      sel2.innerHTML = optionsHtml;
+
+      // 若原先選擇的週次仍存在則保留，否則重設為 all
+      if (selectedWeek1 !== "all" && weeks.includes(Number(selectedWeek1))) {
+        sel1.value = String(selectedWeek1);
+      } else {
+        selectedWeek1 = "all";
+        sel1.value = "all";
+      }
+
+      if (selectedWeek2 !== "all" && weeks.includes(Number(selectedWeek2))) {
+        sel2.value = String(selectedWeek2);
+      } else {
+        selectedWeek2 = "all";
+        sel2.value = "all";
+      }
+    }
+
+    function setWeek1(val) {
+      selectedWeek1 = val === "all" ? "all" : Number(val);
+      renderSection1();
+    }
+
+    function setWeek2(val) {
+      selectedWeek2 = val === "all" ? "all" : Number(val);
+      renderSection2();
     }
 
     // ==========================================
@@ -939,24 +1048,31 @@
 
     function renderSection1() {
       const isRate = mode1 === "rate";
-      const modeLabel = isRate ? "繳交比例" : "平均繳交支數";
-      document.getElementById("title-heatmap-1").textContent = `課表熱力圖（${modeLabel}）`;
-      document.getElementById("title-number-1").textContent = `課表數字圖（${modeLabel}）`;
+      const isAll = selectedWeek1 === "all";
+      const weekLabel = isAll ? "全部週次" : `第${selectedWeek1}週`;
+      const modeLabel = isRate ? "繳交比例" : (isAll ? "平均繳交支數" : "繳交支數");
 
-      // 找出平均支數的最大值作為色階基準（通常接近全班人數 46）
+      document.getElementById("title-heatmap-1").textContent = `課表熱力圖（${weekLabel}｜${modeLabel}）`;
+      document.getElementById("title-number-1").textContent = `課表數字圖（${weekLabel}｜${modeLabel}）`;
+
+      const activeStats = isAll
+        ? processedData.cellStatsAll
+        : processedData.cellStatsByWeek[selectedWeek1];
+
+      // 找出支數的最大值作為色階基準（通常接近全班人數 46）
       let maxAvgCount = 1;
       for (const p of PERIODS) {
         for (const d of DAYS) {
-          const val = processedData.cellStats[p][d].avgCount;
+          const val = activeStats[p][d].avgCount;
           if (val !== null && val > maxAvgCount) maxAvgCount = val;
         }
       }
 
-      document.getElementById("table-heatmap-1").innerHTML = buildTimetableHtml(true, maxAvgCount);
-      document.getElementById("table-number-1").innerHTML = buildTimetableHtml(false, maxAvgCount);
+      document.getElementById("table-heatmap-1").innerHTML = buildTimetableHtml(activeStats, true, maxAvgCount, isAll);
+      document.getElementById("table-number-1").innerHTML = buildTimetableHtml(activeStats, false, maxAvgCount, isAll);
     }
 
-    function buildTimetableHtml(isHeatmap, maxAvgCount) {
+    function buildTimetableHtml(activeStats, isHeatmap, maxAvgCount, isAll) {
       const isRate = mode1 === "rate";
       let html = `<table class="timetable"><thead><tr><th class="period-col">節次 \ 星期</th>`;
       for (const d of DAYS) {
@@ -967,7 +1083,7 @@
       for (const p of PERIODS) {
         html += `<tr><th>${PERIOD_LABELS[p]}</th>`;
         for (const d of DAYS) {
-          const cell = processedData.cellStats[p][d];
+          const cell = activeStats[p][d];
           const subj = TIMETABLE[p][d];
           let displayVal = "N/A";
           let subVal = "";
@@ -978,8 +1094,8 @@
               displayVal = `${cell.rate.toFixed(1)}%`;
               subVal = `(${cell.oneCount}/${cell.oneCount + cell.zeroCount})`;
             } else {
-              displayVal = `${cell.avgCount.toFixed(1)} 支`;
-              subVal = `(共${cell.validSessionCount}次)`;
+              displayVal = isAll ? `${cell.avgCount.toFixed(1)} 支` : `${cell.oneCount} 支`;
+              subVal = isAll ? `(共${cell.validSessionCount}次)` : `(應交${cell.oneCount + cell.zeroCount}人)`;
             }
 
             if (isHeatmap) {
@@ -1040,14 +1156,21 @@
 
     function renderSection2() {
       const isRate = mode2 === "rate";
-      const modeLabel = isRate ? "繳交比例變化" : "平均繳交支數變化";
-      document.getElementById("title-heatmap-2").textContent = `課表變化量熱力圖（${modeLabel}）`;
-      document.getElementById("title-number-2").textContent = `課表變化量數字圖（${modeLabel}）`;
+      const isAll = selectedWeek2 === "all";
+      const weekLabel = isAll ? "全部週次" : `第${selectedWeek2}週`;
+      const modeLabel = isRate ? "繳交比例變化" : (isAll ? "平均繳交支數變化" : "繳交支數變化");
+
+      document.getElementById("title-heatmap-2").textContent = `課表變化量熱力圖（${weekLabel}｜${modeLabel}）`;
+      document.getElementById("title-number-2").textContent = `課表變化量數字圖（${weekLabel}｜${modeLabel}）`;
+
+      const activeDelta = isAll
+        ? processedData.deltaAccAll
+        : processedData.deltaAccByWeek[selectedWeek2];
 
       let maxAbs = 0.1;
       for (const p of PERIODS) {
         for (const d of DAYS) {
-          const item = processedData.deltaAcc[p][d];
+          const item = activeDelta[p][d];
           const v = isRate ? item.avgRateDelta : item.avgCountDelta;
           if (v !== null && Math.abs(v) > maxAbs) {
             maxAbs = Math.abs(v);
@@ -1055,11 +1178,11 @@
         }
       }
 
-      document.getElementById("table-heatmap-2").innerHTML = buildDeltaTableHtml(true, maxAbs);
-      document.getElementById("table-number-2").innerHTML = buildDeltaTableHtml(false, maxAbs);
+      document.getElementById("table-heatmap-2").innerHTML = buildDeltaTableHtml(activeDelta, true, maxAbs, isAll);
+      document.getElementById("table-number-2").innerHTML = buildDeltaTableHtml(activeDelta, false, maxAbs, isAll);
     }
 
-    function buildDeltaTableHtml(isHeatmap, maxAbs) {
+    function buildDeltaTableHtml(activeDelta, isHeatmap, maxAbs, isAll) {
       const isRate = mode2 === "rate";
       let html = `<table class="timetable"><thead><tr><th class="period-col">節次 \ 星期</th>`;
       for (const d of DAYS) {
@@ -1070,7 +1193,7 @@
       for (const p of PERIODS) {
         html += `<tr><th>${PERIOD_LABELS[p]}</th>`;
         for (const d of DAYS) {
-          const item = processedData.deltaAcc[p][d];
+          const item = activeDelta[p][d];
           const subj = TIMETABLE[p][d];
           const val = isRate ? item.avgRateDelta : item.avgCountDelta;
 
@@ -1081,7 +1204,7 @@
             const sign = val > 0.0001 ? "+" : "";
             displayVal = isRate
               ? `${sign}${val.toFixed(1)}%`
-              : `${sign}${val.toFixed(1)} 支`;
+              : (isAll ? `${sign}${val.toFixed(1)} 支` : `${sign}${Math.round(val)} 支`);
 
             if (isHeatmap) {
               const st = getDeltaHeatmapStyle(val, maxAbs);
