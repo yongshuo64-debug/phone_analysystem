@@ -413,9 +413,9 @@
           <div class="sub">僅計入有上課節次</div>
         </div>
         <div class="summary-card">
-          <div class="label">有效統計格位數</div>
-          <div class="value" id="statActiveSlots">-</div>
-          <div class="sub">已自動隱藏僅有 0 紀錄的空櫃</div>
+          <div class="label">統計格位範圍</div>
+          <div class="value" id="statActiveSlots">1 ~ 46 格</div>
+          <div class="sub">固定統計座號 1 至 46 號</div>
         </div>
       </div>
 
@@ -528,7 +528,7 @@
         <div class="section-header">
           <div>
             <h2>4. 班級個人（格位）手機繳交率統計</h2>
-            <p>橫軸為格位編號（已自動過濾僅有 0 紀錄之空櫃），縱軸為該格位全週次繳交率：1數 / (1數 + 0數)。</p>
+            <p>橫軸為格位編號（固定顯示 1 ~ 46 格），縱軸為該格位全週次繳交率：1數 / (1數 + 0數)。</p>
           </div>
           <div class="controls-group">
             <button class="btn-download" onclick="downloadChartAsPng('slotChart', '4_班級個人格位繳交率.png')">📥 下載 PNG</button>
@@ -647,9 +647,9 @@
     // 3. 核心統計運算邏輯
     // ==========================================
     function analyzeRecords(records) {
-      // 過濾出有效星期(1~5)與節次(1~9)
+      // 過濾出有效星期(1~5)、節次(1~9)與格位(1~46)
       const validRecords = records.filter(
-        r => DAYS.includes(Number(r.day)) && PERIODS.includes(Number(r.period))
+        r => DAYS.includes(Number(r.day)) && PERIODS.includes(Number(r.period)) && Number(r.slot) >= 1 && Number(r.slot) <= 46
       );
 
       // 依 (week, day, period) 分組，判斷單一週次的該節課是否「未上課（任一格位 status === 4）」
@@ -835,16 +835,18 @@
         .sort((a, b) => b.rate - a.rate);
 
       // ------------------------------------------
-      // D. 功能 4：班級個人（格位）繳交率（自動隱藏只有 0 紀錄的空櫃）
+      // D. 功能 4：班級個人（格位）繳交率（固定統計 1 ~ 46 格）
       // ------------------------------------------
       const slotMap = new Map();
+      for (let s = 1; s <= 46; s++) {
+        slotMap.set(s, { slot: s, oneCount: 0, zeroCount: 0, otherCount: 0 });
+      }
+
       for (const session of sessionMap.values()) {
         if (session.hasStatus4) continue; // 未上課節次不計入
         for (const item of session.records) {
           const slot = item.slot;
-          if (!slotMap.has(slot)) {
-            slotMap.set(slot, { slot, oneCount: 0, zeroCount: 0, otherCount: 0 });
-          }
+          if (slot < 1 || slot > 46) continue; // 僅統計 1 ~ 46 格
           const entry = slotMap.get(slot);
           if (item.status === 1) entry.oneCount++;
           else if (item.status === 0) entry.zeroCount++;
@@ -852,9 +854,7 @@
         }
       }
 
-      // 自動隱藏只有 0 紀錄的空櫃（即 oneCount === 0 且沒有任何 1 紀錄的空櫃；若完全無 1+0 也排除）
       const slotStats = Array.from(slotMap.values())
-        .filter(s => s.oneCount > 0) // 只要有過 1 紀錄即為使用中格位；僅有 0 紀錄的空櫃自動隱藏
         .map(s => {
           const denom = s.oneCount + s.zeroCount;
           const rate = denom > 0 ? (s.oneCount / denom) * 100 : 0;
@@ -897,7 +897,7 @@
       document.getElementById("statOverallCounts").textContent = `有交 ${data.totalOneAll.toLocaleString()} / 未交 ${data.totalZeroAll.toLocaleString()}`;
 
       document.getElementById("statAvgCount").textContent = `${data.overallAvgCount.toFixed(1)} 支`;
-      document.getElementById("statActiveSlots").textContent = `${data.slotStats.length} 格`;
+      document.getElementById("statActiveSlots").textContent = "1 ~ 46 格";
     }
 
     // ==========================================
@@ -1246,6 +1246,7 @@
                 label: (ctx) => {
                   const idx = ctx.dataIndex;
                   const item = slotStats[idx];
+                  if (item.denom === 0) return `繳交率：N/A（無有效紀錄 1 或 0）`;
                   return `繳交率：${item.rate.toFixed(1)}%（有交 ${item.oneCount} / 有效 ${item.denom}）`;
                 }
               }
